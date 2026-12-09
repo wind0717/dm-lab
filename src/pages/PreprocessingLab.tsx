@@ -233,7 +233,13 @@ function MiniHist({ values, color = '#4f46e5', bins = 12, height = 44 }: { value
   const W = 150
   const bw = W / bins
   return (
-    <svg width={W} height={height + 4} className="max-w-full">
+    <svg
+      width={W}
+      height={height + 4}
+      viewBox={`0 0 ${W} ${height + 4}`}
+      className="h-auto w-full min-w-0"
+      style={{ maxWidth: W }}
+    >
       {counts.map((c, i) => (
         <rect key={i} x={i * bw + 0.5} y={height - (c / max) * height} width={bw - 1} height={(c / max) * height} fill={color} fillOpacity={0.75} rx={1} />
       ))}
@@ -266,7 +272,7 @@ function ColumnDistGrid({ data, maxCols = 6 }: { data: PrepData; maxCols?: numbe
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {cols.map((j) => (
-        <div key={j} className="rounded-lg border border-stone-200 bg-white p-2">
+        <div key={j} className="min-w-0 rounded-lg border border-stone-200 bg-white p-2">
           <p className="mb-1 truncate text-xs font-medium text-stone-600" title={data.headers[j]}>
             {data.headers[j]}
           </p>
@@ -297,7 +303,13 @@ function OverlayHist({ before, after }: { before: number[]; after: number[] }) {
   const bw = W / bins
   return (
     <div>
-      <svg width={W} height={H + 6} className="max-w-full">
+      <svg
+        width={W}
+        height={H + 6}
+        viewBox={`0 0 ${W} ${H + 6}`}
+        className="h-auto w-full min-w-0"
+        style={{ maxWidth: W }}
+      >
         {cb.map((c, i) => (
           <rect key={`b${i}`} x={i * bw + 0.5} y={H - (c / peak) * H} width={bw - 1} height={(c / peak) * H} fill="#a8a29e" fillOpacity={0.65} rx={1} />
         ))}
@@ -367,7 +379,13 @@ function SmoteScatter({ before, after }: { before: PrepData; after: PrepData }) 
         <p className="mb-1 text-xs font-medium text-stone-600">
           {title}：{n} 个样本（{distinct.map((v, i) => `${v} ${counts[i]}`).join(' / ')}）
         </p>
-        <svg width={W} height={H} className="max-w-full rounded-lg border border-stone-200 bg-white">
+        <svg
+          width={W}
+          height={H}
+          viewBox={`0 0 ${W} ${H}`}
+          className="h-auto w-full min-w-0 rounded-lg border border-stone-200 bg-white"
+          style={{ maxWidth: W }}
+        >
           {Array.from({ length: n }, (_, i) => {
             const x = d.cols[cx0][i]
             const y = d.cols[cx1][i]

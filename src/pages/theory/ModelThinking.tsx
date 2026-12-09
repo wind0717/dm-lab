@@ -255,7 +255,14 @@ function GdSection({ onNavigate }: { onNavigate?: Nav }) {
           </Button>
         </div>
         <div className="grid gap-6 md:grid-cols-[1fr_240px]">
-          <svg width={W} height={H} className="max-w-full rounded-lg border border-stone-200 bg-white" data-testid="gd-canvas">
+          <svg
+            width={W}
+            height={H}
+            viewBox={`0 0 ${W} ${H}`}
+            className="h-auto w-full min-w-0 rounded-lg border border-stone-200 bg-white"
+            style={{ maxWidth: W }}
+            data-testid="gd-canvas"
+          >
             {/* 抛物线地形 */}
             <path d={curvePath} fill="none" stroke="#4f46e5" strokeWidth={2.5} />
             <line x1={sx(wmin)} x2={sx(wmax)} y1={sy(0)} y2={sy(0)} stroke="#a8a29e" strokeWidth={1.2} />
@@ -332,9 +339,14 @@ function GdSection({ onNavigate }: { onNavigate?: Nav }) {
         </p>
         {onNavigate && (
           <div>
-            <Button variant="outline" size="sm" className="border-indigo-300 text-indigo-700 hover:bg-indigo-100" onClick={() => onNavigate('tree', 'logreg')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-auto max-w-full whitespace-normal border-indigo-300 py-2 text-left text-indigo-700 hover:bg-indigo-100"
+              onClick={() => onNavigate('tree', 'logreg')}
+            >
               逻辑回归就是这样一步步降损失的 —— 去分类实验看真实损失曲线
-              <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              <ArrowRight className="ml-1 h-3.5 w-3.5 shrink-0" />
             </Button>
           </div>
         )}
@@ -366,7 +378,7 @@ function Target({ bias, spread, seed, label, sub }: { bias: number; spread: numb
   const c = S / 2
   return (
     <div className="rounded-lg border border-stone-200 bg-white p-2.5" data-testid="bv-target">
-      <svg width={S} height={S} className="mx-auto">
+      <svg width={S} height={S} viewBox={`0 0 ${S} ${S}`} className="mx-auto h-auto max-w-full">
         {[64, 44, 24].map((r) => (
           <circle key={r} cx={c} cy={c} r={r} fill="none" stroke="#d6d3d1" strokeWidth={1.5} />
         ))}
@@ -634,7 +646,14 @@ function PcaSection({ onNavigate }: { onNavigate?: Nav }) {
           </Button>
         </div>
         <div className="grid gap-6 md:grid-cols-[1fr_230px]">
-          <svg width={W} height={H} className="max-w-full rounded-lg border border-stone-200 bg-white" data-testid="pca-canvas">
+          <svg
+            width={W}
+            height={H}
+            viewBox={`0 0 ${W} ${H}`}
+            className="h-auto w-full min-w-0 rounded-lg border border-stone-200 bg-white"
+            style={{ maxWidth: W }}
+            data-testid="pca-canvas"
+          >
             {/* 主轴 */}
             {step >= 1 && (
               <g>
@@ -728,11 +747,12 @@ export default function ModelThinking({ onNavigate }: { onNavigate?: Nav }) {
         <b className="text-stone-700">② 梯度下降</b> → 逻辑回归 / 神经网络怎么"学"；<b className="text-stone-700">③ 偏差与方差</b> → 欠拟合与过拟合的本质；
         <b className="text-stone-700">④ 交叉验证</b> → 可靠的模型评估；<b className="text-stone-700">⑤ PCA</b> → 对抗维度灾难的降维直觉。
       </p>
-      <DataTypesSection />
-      <GdSection onNavigate={onNavigate} />
-      <BiasVarianceSection onNavigate={onNavigate} />
-      <CvSection />
-      <PcaSection onNavigate={onNavigate} />
+      {/* 每个小节带 id，供知识地图的概念卡用 ?focus= 精准定位 */}
+      <div id="model-types" className="scroll-mt-24"><DataTypesSection /></div>
+      <div id="model-gd" className="scroll-mt-24"><GdSection onNavigate={onNavigate} /></div>
+      <div id="model-biasvar" className="scroll-mt-24"><BiasVarianceSection onNavigate={onNavigate} /></div>
+      <div id="model-cv" className="scroll-mt-24"><CvSection /></div>
+      <div id="model-pca" className="scroll-mt-24"><PcaSection onNavigate={onNavigate} /></div>
     </div>
   )
 }

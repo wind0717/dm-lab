@@ -22,8 +22,8 @@ const MODULES: Array<{
     id: 'theory',
     icon: BookOpen,
     title: '模块一 · 理论基础',
-    subtitle: '数学基础 + 信息论全家桶',
-    desc: '概率统计直觉、向量与距离、矩阵与表格，再加熵、信息增益、互信息、KL 散度、增益率——先生活类比，再直觉图形，最后才是公式。',
+    subtitle: '知识地图 + 四份完整讲义',
+    desc: '26 个概念按「先懂什么、再懂什么」归成 5 组，每个都有一句话定义、生活类比和去哪验证；概率统计、向量与距离、熵与信息增益、GINI、偏差方差——先生活类比，再直觉图形，最后才是公式。',
     accent: 'text-indigo-600 bg-indigo-50',
   },
   {
@@ -218,9 +218,9 @@ export default function HomePage({ onNavigate }: Props) {
             </p>
             <button
               className="mt-2 flex items-center gap-1 self-start text-xs font-medium text-indigo-600 hover:text-indigo-800"
-              onClick={() => onNavigate('theory', 'math')}
+              onClick={() => onNavigate('theory', 'map')}
             >
-              从理论基础开始
+              从知识地图开始
               <ArrowRight className="h-3 w-3" />
             </button>
           </div>

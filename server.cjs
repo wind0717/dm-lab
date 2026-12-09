@@ -23,6 +23,9 @@ const PORT = parseInt(process.argv[2] || process.env.PORT || '8080', 10)
 const ROOT = path.join(__dirname, 'dist')
 // 日志开关：systemd 下建议保持开启（输出到 journalctl）
 const LOG = process.env.LOG_REQUESTS !== '0'
+// 404 时是否允许重扫 dist（本地重新构建后不重启服务也能访问新产物）。
+// 生产环境由 systemd 托管、发布即重启，可通过 RESCAN=0 关闭以避免目录扫描开销。
+const RESCAN = process.env.RESCAN !== '0'
 
 // ------------------------------------------------------------
 // 静态文件清单：构建时读取，启动后不再变（Vite 产物带 hash）
@@ -79,6 +82,8 @@ const MIME = {
   '.gif': 'image/gif',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.woff': 'woff',
   '.woff2': 'woff2',
   '.ttf': 'font/ttf',
@@ -102,7 +107,7 @@ const MIN_COMPRESS_SIZE = 1024
 // ------------------------------------------------------------
 // 安全响应头
 // ------------------------------------------------------------
-function securityHeaders(nonce) {
+function securityHeaders(withCsp) {
   const h = {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
@@ -112,7 +117,7 @@ function securityHeaders(nonce) {
   // 本平台不需要任何外部资源，CSP 可以很严格。
   // style-src 允许 unsafe-inline —— Tailwind 与 React 内联样式需要。
   // script-src 不加 unsafe-inline：Vite 产物是外部文件，安全。
-  if (nonce) {
+  if (withCsp) {
     h['Content-Security-Policy'] =
       `default-src 'self'; ` +
       `script-src 'self'; ` +
@@ -131,16 +136,31 @@ function securityHeaders(nonce) {
 // ------------------------------------------------------------
 // 工具
 // ------------------------------------------------------------
-function parseCookies(req) {
-  const raw = req.headers.cookie
-  if (!raw) return {}
-  const out = {}
-  for (const part of raw.split(';')) {
-    const i = part.indexOf('=')
-    if (i < 0) continue
-    out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim())
+/**
+ * 解析 Range 请求头（RFC 7233），只支持单区间。
+ * 返回 null = 无需分段；{ invalid:true } = 区间越界（应答 416）。
+ * 浏览器播放视频、拖动进度条都依赖它；Safari/iOS 没有它直接不能播。
+ */
+function parseRange(header, size) {
+  if (typeof header !== 'string') return null
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim())
+  if (!m || (m[1] === '' && m[2] === '')) return null
+  let start
+  let end
+  if (m[1] === '') {
+    // 后缀区间：bytes=-500 表示最后 500 字节
+    const suffix = parseInt(m[2], 10)
+    if (!Number.isFinite(suffix) || suffix <= 0) return null
+    start = Math.max(0, size - suffix)
+    end = size - 1
+  } else {
+    start = parseInt(m[1], 10)
+    end = m[2] === '' ? size - 1 : parseInt(m[2], 10)
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return null
+    if (end > size - 1) end = size - 1
   }
-  return out
+  if (start > end || start >= size) return { invalid: true }
+  return { start, end }
 }
 
 function acceptsGzip(req) {
@@ -195,6 +215,18 @@ const server = http.createServer((req, res) => {
   }
 
   if (!entry) {
+    // 兜底：本地开发时经常「npm run build 之后不重启服务」，此时启动时建立的
+    // 文件清单已过期，index.html 引用的新 hash 文件全部 404、整站白屏。
+    // 这里在磁盘上确认真实存在时重扫一次清单再查，部署环境（systemd 重启）不受影响。
+    const onDisk = path.join(ROOT, key)
+    if (RESCAN && key !== 'index.html' && fs.existsSync(onDisk)) {
+      FILE_CACHE.clear()
+      scanDist()
+      entry = FILE_CACHE.get(key)
+    }
+  }
+
+  if (!entry) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...securityHeaders() })
     res.end('404 Not Found')
     return
@@ -213,7 +245,36 @@ const server = http.createServer((req, res) => {
     headers['Cache-Control'] = 'public, max-age=31536000, immutable'
   }
 
-  const useGzip = acceptsGzip(req) && COMPRESSIBLE.has(mime) && entry.size >= MIN_COMPRESS_SIZE
+  // 带了 Range 就一律走原始字节：分段与压缩不能同时用，
+  // 否则 Content-Length / Content-Range 会和实际字节数对不上。
+  const useGzip =
+    !req.headers.range && acceptsGzip(req) && COMPRESSIBLE.has(mime) && entry.size >= MIN_COMPRESS_SIZE
+
+  // 统一日志出口：各分支响应完都调一次
+  const finish = () => {
+    if (!LOG) return
+    const ms = Number(process.hrtime.bigint() - started) / 1e6
+    console.log(`${req.method} ${req.url} ${res.statusCode} ${ms.toFixed(1)}ms ${clientIp(req)}`)
+  }
+
+  // Range 分段：视频拖进度条必需（Safari 没有它直接不能播）。
+  // 压缩响应不做分段 —— 浏览器不会对 gzip 流发 Range。
+  headers['Accept-Ranges'] = 'bytes'
+  let range = null
+  if (!useGzip && req.headers.range) {
+    const parsed = parseRange(req.headers.range, entry.size)
+    if (parsed && parsed.invalid) {
+      res.writeHead(416, {
+        ...securityHeaders(),
+        'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes */${entry.size}`,
+      })
+      res.end()
+      finish()
+      return
+    }
+    range = parsed
+  }
 
   fs.readFile(entry.file, (err, data) => {
     if (err) {
@@ -223,9 +284,22 @@ const server = http.createServer((req, res) => {
       return
     }
 
+    if (range) {
+      const chunk = data.subarray(range.start, range.end + 1)
+      res.writeHead(206, {
+        ...headers,
+        'Content-Range': `bytes ${range.start}-${range.end}/${data.length}`,
+        'Content-Length': chunk.length,
+      })
+      res.end(req.method === 'HEAD' ? undefined : chunk)
+      finish()
+      return
+    }
+
     if (req.method === 'HEAD') {
       res.writeHead(200, { ...headers, 'Content-Length': data.length })
       res.end()
+      finish()
       return
     }
 
@@ -235,19 +309,16 @@ const server = http.createServer((req, res) => {
           // 压缩失败就发原始内容，不能因此报错
           res.writeHead(200, headers)
           res.end(data)
-          return
+        } else {
+          res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': gz.length, Vary: 'Accept-Encoding' })
+          res.end(gz)
         }
-        res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': gz.length, Vary: 'Accept-Encoding' })
-        res.end(gz)
+        finish()
       })
     } else {
       res.writeHead(200, { ...headers, 'Content-Length': data.length })
       res.end(data)
-    }
-
-    if (LOG) {
-      const ms = Number(process.hrtime.bigint() - started) / 1e6
-      console.log(`${req.method} ${req.url} ${res.statusCode} ${ms.toFixed(1)}ms ${clientIp(req)}`)
+      finish()
     }
   })
 })

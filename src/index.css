@@ -73,3 +73,27 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* 布局兜底：grid / flex 子项默认 min-width:auto，会被内部固定宽度内容（SVG、表格、
+   nowrap 文本）撑破轨道，进而让整页出现横向滚动条。零特异性（:where）保证任何
+   min-w-* 工具类都能覆盖它，只在缺省时生效。 */
+:where(.grid, .inline-grid) > *,
+:where(.flex, .inline-flex) > * {
+  min-width: 0;
+}
+
+/* 知识地图 ?focus= 跳进讲义时，给目标小节一次短暂高亮，提示「你在这」 */
+.theory-focus {
+  animation: theory-focus-pulse 2.4s ease-out;
+  border-radius: 0.75rem;
+}
+
+@keyframes theory-focus-pulse {
+  0%,
+  55% {
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.3);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0);
+  }
+}

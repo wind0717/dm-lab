@@ -967,8 +967,15 @@ function ConfusionMatrix({ m, classNames }: { m: number[][]; classNames: [string
   const PAD = 88
   const n = m.length
   const max = Math.max(1, ...m.flat())
+  const cw = PAD + n * CELL + 8
   return (
-    <svg width={PAD + n * CELL + 8} height={PAD + n * CELL + 8} className="max-w-full">
+    <svg
+      width={cw}
+      height={cw}
+      viewBox={`0 0 ${cw} ${cw}`}
+      className="h-auto w-full min-w-0"
+      style={{ maxWidth: cw }}
+    >
       {/* 轴标题 */}
       <text x={PAD + (n * CELL) / 2} y={14} textAnchor="middle" fontSize={12} fill="#78716c">
         预测类别 →

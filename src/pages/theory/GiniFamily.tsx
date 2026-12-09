@@ -85,25 +85,28 @@ export default function GiniFamily({ onNavigate }: { onNavigate?: (p: PageId, su
         <h2 className="text-lg font-bold text-stone-800">GINI 与不纯度家族</h2>
         <p className="mt-0.5 text-sm text-stone-500">三把"混不混"的尺子放在一起比一比，顺便回答"决策树到底选 gini 还是 entropy"。</p>
       </div>
-      <GiniSection num="1" />
-      <ImpurityCurvesSection num="2" />
-      <Card className="border-indigo-200 bg-indigo-50/50 shadow-sm">
-        <CardContent className="flex flex-wrap items-center gap-4 py-5">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-indigo-900">工程建议：选 gini 还是 entropy？</p>
-            <p className="mt-1 text-sm leading-6 text-indigo-900/80">
-              一句话：<b>默认用 gini 就够</b>——不用算对数、速度快，分裂结果和 entropy 九成九一致；
-              只有在做信息论分析、或论文复现明确要求时才用 entropy。真正影响树形状的是最大深度、最小叶样本这些"刹车"参数。
-            </p>
-          </div>
-          {onNavigate && (
-            <Button variant="outline" size="sm" className="shrink-0 border-indigo-300 text-indigo-700 hover:bg-indigo-100" onClick={() => onNavigate('tree', 'dtree')}>
-              去"决策树逐步推演"切换 gini / entropy 对比
-              <ArrowRight className="ml-1 h-3.5 w-3.5" />
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+      {/* 每个小节带 id，供知识地图的概念卡用 ?focus= 精准定位 */}
+      <div id="gini-gini" className="scroll-mt-24"><GiniSection num="1" /></div>
+      <div id="gini-curves" className="scroll-mt-24">
+        <ImpurityCurvesSection num="2" />
+        <Card className="mt-6 border-indigo-200 bg-indigo-50/50 shadow-sm">
+          <CardContent className="flex flex-wrap items-center gap-4 py-5">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-indigo-900">工程建议：选 gini 还是 entropy？</p>
+              <p className="mt-1 text-sm leading-6 text-indigo-900/80">
+                一句话：<b>默认用 gini 就够</b>——不用算对数、速度快，分裂结果和 entropy 九成九一致；
+                只有在做信息论分析、或论文复现明确要求时才用 entropy。真正影响树形状的是最大深度、最小叶样本这些"刹车"参数。
+              </p>
+            </div>
+            {onNavigate && (
+              <Button variant="outline" size="sm" className="shrink-0 border-indigo-300 text-indigo-700 hover:bg-indigo-100" onClick={() => onNavigate('tree', 'dtree')}>
+                去"决策树逐步推演"切换 gini / entropy 对比
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

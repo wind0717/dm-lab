@@ -352,7 +352,14 @@ function MiniTree({ k, tree, points, current }: { k: number; tree: TreeNodeG | n
 
   return (
     <div className={`relative rounded-lg border ${current ? 'border-indigo-400 ring-2 ring-indigo-200' : 'border-stone-200'}`}>
-      <svg width={MW} height={MH} viewBox={`0 0 ${MW} ${MH}`} className="block rounded-lg bg-white" data-testid={`forest-mini-${k}`}>
+      <svg
+        width={MW}
+        height={MH}
+        viewBox={`0 0 ${MW} ${MH}`}
+        className="block h-auto w-full min-w-0 rounded-lg bg-white"
+        style={{ maxWidth: MW }}
+        data-testid={`forest-mini-${k}`}
+      >
         {cells ? (
           cells.map((cls, i) => {
             const c = i % MGX

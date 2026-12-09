@@ -159,7 +159,13 @@ function NormalSection() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-6 md:grid-cols-[1fr_240px]">
-          <svg width={W} height={H} className="max-w-full rounded-lg border border-stone-200 bg-white">
+          <svg
+            width={W}
+            height={H}
+            viewBox={`0 0 ${W} ${H}`}
+            className="h-auto w-full min-w-0 rounded-lg border border-stone-200 bg-white"
+            style={{ maxWidth: W }}
+          >
             {band(3, '#e0e7ff')}
             {band(2, '#c7d2fe')}
             {band(1, '#a5b4fc')}
@@ -227,8 +233,10 @@ function MeanMedianSection() {
 
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     if (dragIdx.current < 0) return
-    const rect = svgRef.current!.getBoundingClientRect()
-    const v = ((e.clientX - rect.left - 30) / (W - 60)) * 100
+    const svg = svgRef.current!
+    const rect = svg.getBoundingClientRect()
+    const k = rect.width > 0 ? W / rect.width : 1
+    const v = (((e.clientX - rect.left) * k - 30) / (W - 60)) * 100
     const val = Math.min(100, Math.max(0, Math.round(v)))
     setScores((s) => s.map((x, i) => (i === dragIdx.current ? val : x)))
   }
@@ -250,7 +258,9 @@ function MeanMedianSection() {
               ref={svgRef}
               width={W}
               height={150}
-              className="max-w-full cursor-ew-resize touch-none select-none rounded-lg border border-stone-200 bg-white"
+              viewBox={`0 0 ${W} 150`}
+              className="h-auto w-full min-w-0 cursor-ew-resize touch-none select-none rounded-lg border border-stone-200 bg-white"
+              style={{ maxWidth: W }}
               onPointerMove={onPointer}
               onPointerUp={() => (dragIdx.current = -1)}
               onPointerLeave={() => (dragIdx.current = -1)}
@@ -379,9 +389,12 @@ function VectorSection() {
 
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragVec.current) return
-    const rect = svgRef.current!.getBoundingClientRect()
-    const x = ((e.clientX - rect.left - 36) / (W - 56)) * 10
-    const y = ((H - 30 - (e.clientY - rect.top)) / (H - 56)) * 6
+    const svg = svgRef.current!
+    const rect = svg.getBoundingClientRect()
+    const kx = rect.width > 0 ? W / rect.width : 1
+    const ky = rect.height > 0 ? H / rect.height : 1
+    const x = (((e.clientX - rect.left) * kx - 36) / (W - 56)) * 10
+    const y = ((H - 30 - (e.clientY - rect.top) * ky) / (H - 56)) * 6
     const v = { x: +Math.min(10, Math.max(0.2, x)).toFixed(1), y: +Math.min(6, Math.max(0.2, y)).toFixed(1) }
     if (dragVec.current === 'a') setA(v)
     else setB(v)
@@ -433,7 +446,9 @@ function VectorSection() {
             ref={svgRef}
             width={W}
             height={H}
-            className="max-w-full touch-none select-none rounded-lg border border-stone-200 bg-white"
+            viewBox={`0 0 ${W} ${H}`}
+            className="h-auto w-full min-w-0 touch-none select-none rounded-lg border border-stone-200 bg-white"
+            style={{ maxWidth: W }}
             onPointerMove={onPointer}
             onPointerUp={() => (dragVec.current = null)}
             onPointerLeave={() => (dragVec.current = null)}
@@ -699,7 +714,13 @@ function DistanceSection() {
             距离 = <b className="font-mono text-base" style={{ color: meta.color }}>{value.toFixed(1)}</b>
           </span>
         </div>
-        <svg width={W} height={H} className="max-w-full rounded-lg border border-stone-200 bg-white">
+        <svg
+          width={W}
+          height={H}
+          viewBox={`0 0 ${W} ${H}`}
+          className="h-auto w-full min-w-0 rounded-lg border border-stone-200 bg-white"
+          style={{ maxWidth: W }}
+        >
           {Array.from({ length: 9 }, (_, i) => (
             <line key={`v${i}`} x1={xToPx((i + 1) * 10)} x2={xToPx((i + 1) * 10)} y1={yToPx(0)} y2={yToPx(100)} stroke="#f5f5f4" />
           ))}
@@ -1006,9 +1027,12 @@ function CovSection({ onNavigate }: { onNavigate?: Nav }) {
 
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     if (dragIdx.current < 0) return
-    const rect = svgRef.current!.getBoundingClientRect()
-    const x = ((e.clientX - rect.left - 24) / (W - 44)) * 100
-    const y = ((H - 28 - (e.clientY - rect.top)) / (H - 52)) * 100
+    const svg = svgRef.current!
+    const rect = svg.getBoundingClientRect()
+    const kx = rect.width > 0 ? W / rect.width : 1
+    const ky = rect.height > 0 ? H / rect.height : 1
+    const x = (((e.clientX - rect.left) * kx - 24) / (W - 44)) * 100
+    const y = ((H - 28 - (e.clientY - rect.top) * ky) / (H - 52)) * 100
     const v = { x: +Math.min(100, Math.max(0, x)).toFixed(1), y: +Math.min(100, Math.max(0, y)).toFixed(1) }
     setPts((s) => s.map((p, i) => (i === dragIdx.current ? v : p)))
   }
@@ -1048,8 +1072,10 @@ function CovSection({ onNavigate }: { onNavigate?: Nav }) {
             ref={svgRef}
             width={W}
             height={H}
+            viewBox={`0 0 ${W} ${H}`}
             data-testid="cov-canvas"
-            className="max-w-full touch-none select-none rounded-lg border border-stone-200 bg-white"
+            className="h-auto w-full min-w-0 touch-none select-none rounded-lg border border-stone-200 bg-white"
+            style={{ maxWidth: W }}
             onPointerMove={onPointer}
             onPointerUp={() => (dragIdx.current = -1)}
             onPointerLeave={() => (dragIdx.current = -1)}
@@ -1147,45 +1173,58 @@ export default function MathBasics({ onNavigate }: { onNavigate?: Nav }) {
         goFurther={onNavigate ? { label: '去分类实验动手试 kNN', onClick: () => onNavigate('tree', 'knn') } : undefined}
       />
 
-      <div>
-        <h2 className="text-lg font-bold text-stone-800">① 概率与统计直觉</h2>
-        <p className="mt-0.5 text-sm text-stone-500">不懂概率，后面的熵和贝叶斯都是空中楼阁。三个小实验把"随机"变成看得见的曲线。</p>
+      {/* 每个小节带 id，供知识地图的概念卡用 ?focus= 精准定位 */}
+      <div id="math-prob" className="scroll-mt-24 space-y-6">
+        <div>
+          <h2 className="text-lg font-bold text-stone-800">① 概率与统计直觉</h2>
+          <p className="mt-0.5 text-sm text-stone-500">不懂概率，后面的熵和贝叶斯都是空中楼阁。三个小实验把"随机"变成看得见的曲线。</p>
+        </div>
+        <CoinSection />
+        <NormalSection />
+        <MeanMedianSection />
       </div>
-      <CoinSection />
-      <NormalSection />
-      <MeanMedianSection />
 
-      <div className="pt-2">
-        <h2 className="text-lg font-bold text-stone-800">② 向量与高维空间</h2>
-        <p className="mt-0.5 text-sm text-stone-500">一条数据就是一个向量。先在二维里拖一拖，再鼓起勇气面对 100 维。</p>
+      <div id="math-vector" className="scroll-mt-24 space-y-6 pt-2">
+        <div>
+          <h2 className="text-lg font-bold text-stone-800">② 向量与高维空间</h2>
+          <p className="mt-0.5 text-sm text-stone-500">一条数据就是一个向量。先在二维里拖一拖，再鼓起勇气面对 100 维。</p>
+        </div>
+        <VectorSection />
+        <CourseSimSection />
+        <HighDimCard onNavigate={onNavigate} />
       </div>
-      <VectorSection />
-      <CourseSimSection />
-      <HighDimCard onNavigate={onNavigate} />
 
-      <div className="pt-2">
-        <h2 className="text-lg font-bold text-stone-800">③ 距离度量对比</h2>
-        <p className="mt-0.5 text-sm text-stone-500">"相似"和"距离"是聚类与分类的地基，而距离不止一种量法。</p>
+      <div id="math-distance" className="scroll-mt-24 space-y-6 pt-2">
+        <div>
+          <h2 className="text-lg font-bold text-stone-800">③ 距离度量对比</h2>
+          <p className="mt-0.5 text-sm text-stone-500">"相似"和"距离"是聚类与分类的地基，而距离不止一种量法。</p>
+        </div>
+        <DistanceSection />
       </div>
-      <DistanceSection />
 
-      <div className="pt-2">
-        <h2 className="text-lg font-bold text-stone-800">④ 矩阵与表格的对应</h2>
-        <p className="mt-0.5 text-sm text-stone-500">最后一层窗户纸：Excel 表和矩阵 X 是同一个东西。</p>
+      <div id="math-matrix" className="scroll-mt-24 space-y-6 pt-2">
+        <div>
+          <h2 className="text-lg font-bold text-stone-800">④ 矩阵与表格的对应</h2>
+          <p className="mt-0.5 text-sm text-stone-500">最后一层窗户纸：Excel 表和矩阵 X 是同一个东西。</p>
+        </div>
+        <MatrixSection />
       </div>
-      <MatrixSection />
 
-      <div className="pt-2">
-        <h2 className="text-lg font-bold text-stone-800">⑤ 贝叶斯定理</h2>
-        <p className="mt-0.5 text-sm text-stone-500">用新证据更新先验——一张阳性报告背后，藏着基础概率的"沉默大多数"。</p>
+      <div id="math-bayes" className="scroll-mt-24 space-y-6 pt-2">
+        <div>
+          <h2 className="text-lg font-bold text-stone-800">⑤ 贝叶斯定理</h2>
+          <p className="mt-0.5 text-sm text-stone-500">用新证据更新先验——一张阳性报告背后，藏着基础概率的"沉默大多数"。</p>
+        </div>
+        <BayesSection onNavigate={onNavigate} />
       </div>
-      <BayesSection onNavigate={onNavigate} />
 
-      <div className="pt-2">
-        <h2 className="text-lg font-bold text-stone-800">⑥ 协方差与相关系数</h2>
-        <p className="mt-0.5 text-sm text-stone-500">两个变量"同涨同跌"的量化方式，以及 r = 0 和"没关系"之间那条巨大的鸿沟。</p>
+      <div id="math-cov" className="scroll-mt-24 space-y-6 pt-2">
+        <div>
+          <h2 className="text-lg font-bold text-stone-800">⑥ 协方差与相关系数</h2>
+          <p className="mt-0.5 text-sm text-stone-500">两个变量"同涨同跌"的量化方式，以及 r = 0 和"没关系"之间那条巨大的鸿沟。</p>
+        </div>
+        <CovSection onNavigate={onNavigate} />
       </div>
-      <CovSection onNavigate={onNavigate} />
     </div>
   )
 }

@@ -35,12 +35,12 @@ function Loading() {
 }
 
 export type PageId = 'home' | 'theory' | 'prep' | 'tree' | 'cluster' | 'assoc'
-export type TheoryTab = 'math' | 'info' | 'gini' | 'model' | 'quiz'
+export type TheoryTab = 'map' | 'math' | 'info' | 'gini' | 'model' | 'quiz'
 
 /** 各主页面的默认落地路径（点顶部导航时用） */
 const DEFAULT_PATH: Record<PageId, string> = {
   home: '/',
-  theory: '/theory/math',
+  theory: '/theory/map',
   prep: '/prep',
   tree: '/tree/workbench',
   cluster: '/cluster/kmeans',
@@ -142,7 +142,7 @@ function Shell() {
               element={
                 <TheoryLab
                   onNavigate={navigate}
-                  routeTab={(segOf(location.pathname, 2) ?? 'math') as TheoryTab}
+                  routeTab={(segOf(location.pathname, 2) ?? 'map') as TheoryTab}
                 />
               }
             />

@@ -171,7 +171,13 @@ function WeatherModule({ num1, num2 }: { num1: string; num2: string }) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-6 md:grid-cols-[1fr_280px]">
-            <svg width={420} height={150} className="max-w-full rounded-lg border border-stone-200 bg-white">
+            <svg
+              width={420}
+              height={150}
+              viewBox="0 0 420 150"
+              className="h-auto w-full min-w-0 rounded-lg border border-stone-200 bg-white"
+              style={{ maxWidth: 420 }}
+            >
               <circle cx={cx1} cy={72} r={r1} fill="#4f46e5" fillOpacity={0.25} stroke="#4f46e5" strokeWidth={1.5} />
               <circle cx={cx2} cy={72} r={r2} fill="#f97316" fillOpacity={0.25} stroke="#f97316" strokeWidth={1.5} />
               <text x={cx1 - r1 * 0.55} y={40} textAnchor="middle" fontSize={11} fontWeight={600} fill="#4f46e5">
@@ -244,7 +250,10 @@ function DraggableBars({
   const setFromClientY = (clientY: number, svg: SVGSVGElement) => {
     if (dragIdx.current < 0) return
     const rect = svg.getBoundingClientRect()
-    const frac = 1 - (clientY - rect.top) / height
+    // 窄屏下 SVG 会等比缩小，必须先把屏幕像素换算回 viewBox 用户坐标，否则拖动会错位
+    const k = rect.height > 0 ? svg.viewBox.baseVal.height / rect.height : 1
+    const userY = (clientY - rect.top) * k
+    const frac = 1 - userY / height
     const v = Math.round(Math.min(maxV, Math.max(0, frac * maxV)))
     onChange(dragIdx.current, v)
   }
@@ -338,7 +347,13 @@ function KLSection({ num, onNavigate }: { num: string; onNavigate?: (p: PageId, 
           <span className="text-xs text-stone-400">上下拖动柱子改变概率（会自动归一化）</span>
         </div>
         <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-          <svg width={560} height={H + 40} className="max-w-full touch-none select-none rounded-lg border border-stone-200 bg-white">
+          <svg
+            width={560}
+            height={H + 40}
+            viewBox={`0 0 560 ${H + 40}`}
+            className="h-auto w-full min-w-0 touch-none select-none rounded-lg border border-stone-200 bg-white"
+            style={{ maxWidth: 560 }}
+          >
             {/* 基线 */}
             <line x1={20} x2={540} y1={H} y2={H} stroke="#a8a29e" strokeWidth={1.2} />
             {FACES.map((f, i) => (
@@ -478,8 +493,12 @@ function GainRatioSection({ num }: { num: string }) {
 
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging.current && e.type !== 'pointerdown') return
-    const rect = svgRef.current!.getBoundingClientRect()
-    const x = ((e.clientX - rect.left - 30) / (GR_AXIS_W - 60)) * 100
+    const svg = svgRef.current!
+    const rect = svg.getBoundingClientRect()
+    // 屏幕像素 → viewBox 用户坐标（窄屏等比缩放后仍能对准）
+    const k = rect.width > 0 ? GR_AXIS_W / rect.width : 1
+    const userX = (e.clientX - rect.left) * k
+    const x = ((userX - 30) / (GR_AXIS_W - 60)) * 100
     setSplit(Math.min(95, Math.max(5, x)))
   }
 
@@ -500,7 +519,9 @@ function GainRatioSection({ num }: { num: string }) {
               ref={svgRef}
               width={GR_AXIS_W}
               height={110}
-              className="cursor-ew-resize touch-none select-none rounded-lg border border-stone-200 bg-white"
+              viewBox={`0 0 ${GR_AXIS_W} 110`}
+              className="h-auto w-full min-w-0 cursor-ew-resize touch-none select-none rounded-lg border border-stone-200 bg-white"
+              style={{ maxWidth: GR_AXIS_W }}
               onPointerDown={(e) => {
                 dragging.current = true
                 ;(e.target as Element).setPointerCapture?.(e.pointerId)
@@ -612,11 +633,12 @@ export default function InfoTheory({ onNavigate }: { onNavigate?: (p: PageId, su
         goFurther={onNavigate ? { label: '去决策树看信息增益怎么用', onClick: () => onNavigate('tree', 'dtree') } : undefined}
       />
 
-      <BallSection num="1" />
-      <SplitSection num="2" />
-      <WeatherModule num1="3" num2="4" />
-      <KLSection num="5" onNavigate={onNavigate} />
-      <GainRatioSection num="6" />
+      {/* 每个小节带 id，供知识地图的概念卡用 ?focus= 精准定位 */}
+      <div id="info-ball" className="scroll-mt-24"><BallSection num="1" /></div>
+      <div id="info-split" className="scroll-mt-24"><SplitSection num="2" /></div>
+      <div id="info-weather" className="scroll-mt-24"><WeatherModule num1="3" num2="4" /></div>
+      <div id="info-kl" className="scroll-mt-24"><KLSection num="5" onNavigate={onNavigate} /></div>
+      <div id="info-gainratio" className="scroll-mt-24"><GainRatioSection num="6" /></div>
     </div>
   )
 }

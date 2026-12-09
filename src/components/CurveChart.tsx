@@ -53,7 +53,18 @@ export default function CurveChart({
   const gridYs = Array.from({ length: 5 }, (_, i) => (ymax * i) / 4)
 
   return (
-    <svg width={width} height={height} className="max-w-full" role="img">
+    // viewBox + w-full/h-auto + min-w-0 三件套缺一不可：
+    //  · 没有 viewBox，窄屏下 SVG 只会「被裁切」而不会等比缩小；
+    //  · 没有 min-w-0，作为 grid 子项时 min-width:auto 会把轨道撑到 width 像素，导致整页横向滚动。
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="xMidYMid meet"
+      className="h-auto w-full min-w-0"
+      style={{ maxWidth: width }}
+      role="img"
+    >
       {/* 网格与坐标轴 */}
       {gridYs.map((gy, i) => (
         <g key={i}>

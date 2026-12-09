@@ -136,7 +136,9 @@ export function SplitSection({ num = '2' }: { num?: string }) {
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging.current && e.type !== 'pointerdown') return
     const rect = svgRef.current!.getBoundingClientRect()
-    const x = ((e.clientX - rect.left - 30) / (AXIS_W - 60)) * 100
+    // 屏幕像素 → viewBox 用户坐标，SVG 等比缩放后拖动仍然对准
+    const k = rect.width > 0 ? AXIS_W / rect.width : 1
+    const x = (((e.clientX - rect.left) * k - 30) / (AXIS_W - 60)) * 100
     setSplit(Math.min(98, Math.max(2, x)))
   }
 
@@ -157,7 +159,9 @@ export function SplitSection({ num = '2' }: { num?: string }) {
               ref={svgRef}
               width={AXIS_W}
               height={AXIS_H}
-              className="cursor-ew-resize touch-none select-none rounded-lg border border-stone-200 bg-white"
+              viewBox={`0 0 ${AXIS_W} ${AXIS_H}`}
+              className="h-auto w-full min-w-0 cursor-ew-resize touch-none select-none rounded-lg border border-stone-200 bg-white"
+              style={{ maxWidth: AXIS_W }}
               onPointerDown={(e) => {
                 dragging.current = true
                 ;(e.target as Element).setPointerCapture?.(e.pointerId)
