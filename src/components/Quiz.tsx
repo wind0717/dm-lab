@@ -14,32 +14,31 @@
 //   judge    判断（对/错）
 //
 // 计分：答对得 1 分；多选「少选但一个没错」给 0.5 分（鼓励但严格）。
+// 判分与存档清洗都在 src/lib/quizState.ts（纯函数，有单测）。
+//
+// 进度持久化：作答与提交状态存 localStorage，刷新不丢。
+// 存档带题目内容指纹——题目或选项改过就整份作废，绝不拿旧下标算新题的分数。
 // ============================================================
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb } from 'lucide-react'
+import { CheckCircle2, XCircle, RotateCcw, Trophy, Lightbulb, History } from 'lucide-react'
+import { loadPersisted, savePersisted } from '@/hooks/usePersistedState'
+import {
+  allAnswered as allAnsweredOf,
+  makeSnapshot,
+  quizStorageKey,
+  restoreQuiz,
+  scoreQuiz,
+  slugifyTitle,
+  type AnswerState,
+  type QuizOption,
+  type QuizQuestion,
+} from '@/lib/quizState'
 
-export interface QuizOption {
-  /** 选项文本 */
-  text: string
-  /** 是否为正确答案 */
-  correct: boolean
-  /** 选错时显示的解释（可选，比单纯判对错更有教学价值） */
-  hint?: string
-}
-
-export interface QuizQuestion {
-  id: string
-  type: 'single' | 'multiple' | 'judge'
-  question: string
-  options: QuizOption[]
-  /** 答错时展示的解析（必填 —— 测验的教学价值主要在这里） */
-  explanation: string
-  /** 答对后的延伸提示：去哪个实验验证什么（可选） */
-  goFurther?: string
-}
+// 兼容旧引用：题库与页面仍可从 '@/components/Quiz' 导入类型
+export type { QuizOption, QuizQuestion, AnswerState }
 
 interface Props {
   /** 模块名，显示在标题上 */
@@ -47,56 +46,59 @@ interface Props {
   /** 副标题，如「共 8 题 · 建议 10 分钟」 */
   subtitle?: string
   questions: QuizQuestion[]
+  /**
+   * 存档标识：不同测验必须不同，否则会互相覆盖进度。
+   * 不传则用标题生成兜底 key（标题唯一时没问题，但显式传更稳）。
+   */
+  quizId?: string
   /** 完成后跳转到某个实验页 */
   onNavigate?: (page: string) => void
   /** 跳转到的页面 id */
   navigateTo?: string
 }
 
-/** qid -> 选中的选项下标数组（存数字下标，不是字符串） */
-type AnswerState = Record<string, number[]>
+/** 空白作答状态 */
+const EMPTY: { answers: AnswerState; submitted: boolean } = { answers: {}, submitted: false }
 
-export default function Quiz({ title, subtitle, questions, onNavigate, navigateTo }: Props) {
-  const [answers, setAnswers] = useState<AnswerState>({})
-  const [submitted, setSubmitted] = useState(false)
+export default function Quiz({ title, subtitle, questions, quizId, onNavigate, navigateTo }: Props) {
+  const storageKey = quizStorageKey(quizId ?? slugifyTitle(title))
 
-  const answeredCount = Object.keys(answers).filter((k) => (answers[k]?.length ?? 0) > 0).length
-  const allAnswered = answeredCount === questions.length
+  // 挂载时读一次存档：不可信（题目改过 / 结构损坏）就回退到空白
+  const [boot] = useState(() => restoreQuiz(questions, loadPersisted<unknown>(storageKey, null)))
+  const [restored, setRestored] = useState(
+    () => boot !== null && (boot.submitted || Object.keys(boot.answers).length > 0),
+  )
+  const [state, setState] = useState(() => boot ?? EMPTY)
+  const { answers, submitted } = state
 
-  /** 判分 */
-  const score = useMemo(() => {
-    let got = 0
-    for (const q of questions) {
-      const sel = answers[q.id] ?? []
-      if (sel.length === 0) continue
-      const correctSet = new Set<number>(
-        q.options.flatMap((o, i) => (o.correct ? [i] : [])),
-      )
-      const wrongPicked = sel.filter((i) => !correctSet.has(i))
-      if (wrongPicked.length > 0) continue // 选错不得分
-      if (sel.length === correctSet.size) got += 1
-      else if (sel.length < correctSet.size) got += 0.5 // 少选但没错
-    }
-    return got
-  }, [answers, questions])
+  // 任何变化都落盘。存档不可用时这里会用空白快照覆盖掉脏数据。
+  useEffect(() => {
+    savePersisted(storageKey, makeSnapshot(questions, answers, submitted))
+  }, [storageKey, questions, answers, submitted])
+
+  const answeredCount = questions.filter((q) => (answers[q.id]?.length ?? 0) > 0).length
+  const allAnswered = allAnsweredOf(questions, answers)
+
+  /** 判分（与单测共用同一份纯函数） */
+  const score = useMemo(() => scoreQuiz(questions, answers), [questions, answers])
 
   const toggle = (qid: string, idx: number, type: QuizQuestion['type']) => {
     if (submitted) return
-    setAnswers((prev) => {
-      const cur = prev[qid] ?? []
-      if (type === 'multiple') {
-        return {
-          ...prev,
-          [qid]: cur.includes(idx) ? cur.filter((i) => i !== idx) : [...cur, idx],
-        }
-      }
-      return { ...prev, [qid]: [idx] }
+    setState((prev) => {
+      const cur = prev.answers[qid] ?? []
+      const next =
+        type === 'multiple'
+          ? cur.includes(idx)
+            ? cur.filter((i) => i !== idx)
+            : [...cur, idx]
+          : [idx]
+      return { ...prev, answers: { ...prev.answers, [qid]: next } }
     })
   }
 
   const reset = () => {
-    setAnswers({})
-    setSubmitted(false)
+    setState(EMPTY)
+    setRestored(false)
   }
 
   const pct = questions.length > 0 ? (score / questions.length) * 100 : 0
@@ -112,6 +114,15 @@ export default function Quiz({ title, subtitle, questions, onNavigate, navigateT
             {subtitle && <span className="text-xs font-normal text-stone-400">{subtitle}</span>}
           </CardTitle>
           <div className="flex items-center gap-2">
+            {restored && (
+              <span
+                className="flex items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 text-xs text-stone-500"
+                title="作答进度已自动保存，刷新页面不会丢"
+              >
+                <History className="h-3 w-3" />
+                已恢复上次进度
+              </span>
+            )}
             {submitted && (
               <span
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
@@ -131,7 +142,15 @@ export default function Quiz({ title, subtitle, questions, onNavigate, navigateT
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-stone-100">
           <div
             className={`h-full transition-all ${submitted ? 'bg-indigo-500' : 'bg-stone-300'}`}
-            style={{ width: `${submitted ? pct : (answeredCount / questions.length) * 100}%` }}
+            style={{
+              width: `${
+                submitted
+                  ? pct
+                  : questions.length > 0
+                    ? (answeredCount / questions.length) * 100
+                    : 0
+              }%`,
+            }}
           />
         </div>
       </CardHeader>
@@ -247,7 +266,10 @@ export default function Quiz({ title, subtitle, questions, onNavigate, navigateT
               已作答 {answeredCount} / {questions.length}
               {!allAnswered && '（全部作答后可提交）'}
             </p>
-            <Button onClick={() => setSubmitted(true)} disabled={!allAnswered}>
+            <Button
+              onClick={() => setState((prev) => ({ ...prev, submitted: true }))}
+              disabled={!allAnswered}
+            >
               提交并查看解析
             </Button>
           </div>

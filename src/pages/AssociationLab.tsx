@@ -190,7 +190,7 @@ export default function AssociationLab() {
       <AssocLabTabs transactions={transactions} />
 
       {/* ================= 随堂测（平时作业） ================= */}
-      <Quiz title="随堂测 · 关联分析" subtitle="共 5 题 · 建议 7 分钟" questions={assocQuiz} />
+      <Quiz quizId="assoc" title="随堂测 · 关联分析" subtitle="共 5 题 · 建议 7 分钟" questions={assocQuiz} />
 
       {/* ================= 数据 ================= */}
       <Card className="border-stone-200 shadow-sm">

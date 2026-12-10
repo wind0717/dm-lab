@@ -8,6 +8,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router'
 import { FlaskConical, Home, BookOpen, Wrench, GitBranch, ScatterChart, ShoppingBasket } from 'lucide-react'
 import HomePage from '@/pages/HomePage'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import type { CsvData } from '@/lib/csv'
 
 // 首页直接进（首屏必需），其余模块按需加载。
@@ -132,61 +133,68 @@ function Shell() {
         </div>
       </header>
 
-      {/* 页面主体：URL 段→ 各 Lab 的当前子页签 */}
+      {/* 页面主体：URL 段 → 各 Lab 的当前子页签。
+          错误边界放在这里而不是包住整个 App：某个实验页崩了，导航仍然可用。
+          key 绑定路径，换页自动复位，不会让上一个页面的错误挡住下一个页面。 */}
       <main>
-        <Suspense fallback={<Loading />}>
-          <Routes>
-            <Route path="/" element={<HomePage onNavigate={navigate} />} />
-            <Route
-              path="/theory/:tab"
-              element={
-                <TheoryLab
-                  onNavigate={navigate}
-                  routeTab={(segOf(location.pathname, 2) ?? 'map') as TheoryTab}
-                />
-              }
-            />
-            <Route
-              path="/prep"
-              element={
-                <PreprocessingLab
-                  onSendToClassification={(d) => {
-                    setHandoffCsv({
-                      X: d.X,
-                      y: d.y,
-                      featureNames: d.featureNames,
-                      classNames: d.classNames,
-                      encodings: [],
-                      preview: d.X
-                        .slice(0, 5)
-                        .map((row, i) => [...row.map((v) => String(v)), d.classNames[d.y[i]]]),
-                      headers: [...d.featureNames, '标签'],
-                    })
-                    navigate('tree', 'workbench')
-                  }}
-                />
-              }
-            />
-            <Route
-              path="/tree/:tab"
-              element={
-                <ClassificationLab
-                  onNavigate={navigate}
-                  routeTab={(segOf(location.pathname, 2) ?? 'workbench') as ClassSubTab}
-                  injectedCsv={handoffCsv}
-                  onInjectedConsumed={() => setHandoffCsv(null)}
-                />
-              }
-            />
-            <Route
-              path="/cluster/:tab"
-              element={<ClusteringLab routeTab={(segOf(location.pathname, 2) ?? 'kmeans') as ClusterTab} />}
-            />
-            <Route path="/assoc" element={<AssociationLab />} />
-            {/* 未知路径回首页 */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+        <ErrorBoundary
+          key={location.pathname}
+          scope={NAV.find((n) => n.id === currentPage)?.label}
+        >
+          <Suspense fallback={<Loading />}>
+            <Routes>
+              <Route path="/" element={<HomePage onNavigate={navigate} />} />
+              <Route
+                path="/theory/:tab"
+                element={
+                  <TheoryLab
+                    onNavigate={navigate}
+                    routeTab={(segOf(location.pathname, 2) ?? 'map') as TheoryTab}
+                  />
+                }
+              />
+              <Route
+                path="/prep"
+                element={
+                  <PreprocessingLab
+                    onSendToClassification={(d) => {
+                      setHandoffCsv({
+                        X: d.X,
+                        y: d.y,
+                        featureNames: d.featureNames,
+                        classNames: d.classNames,
+                        encodings: [],
+                        preview: d.X
+                          .slice(0, 5)
+                          .map((row, i) => [...row.map((v) => String(v)), d.classNames[d.y[i]]]),
+                        headers: [...d.featureNames, '标签'],
+                      })
+                      navigate('tree', 'workbench')
+                    }}
+                  />
+                }
+              />
+              <Route
+                path="/tree/:tab"
+                element={
+                  <ClassificationLab
+                    onNavigate={navigate}
+                    routeTab={(segOf(location.pathname, 2) ?? 'workbench') as ClassSubTab}
+                    injectedCsv={handoffCsv}
+                    onInjectedConsumed={() => setHandoffCsv(null)}
+                  />
+                }
+              />
+              <Route
+                path="/cluster/:tab"
+                element={<ClusteringLab routeTab={(segOf(location.pathname, 2) ?? 'kmeans') as ClusterTab} />}
+              />
+              <Route path="/assoc" element={<AssociationLab />} />
+              {/* 未知路径回首页 */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <footer className="border-t border-stone-200 py-4 text-center text-xs text-stone-400">
@@ -199,7 +207,10 @@ function Shell() {
 export default function App() {
   return (
     <HashRouter>
-      <Shell />
+      {/* 最外层兜底：连导航壳都崩了时的最后一道防线 */}
+      <ErrorBoundary>
+        <Shell />
+      </ErrorBoundary>
     </HashRouter>
   )
 }

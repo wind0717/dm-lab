@@ -61,7 +61,7 @@ export default function ClusteringLab({ routeTab = 'kmeans' }: { routeTab?: Clus
       )}
       {tab === 'quiz' && (
         <div className="mx-auto max-w-4xl px-6 py-6">
-          <Quiz title="随堂测 · 聚类" subtitle="共 5 题 · 建议 7 分钟" questions={clusterQuiz} />
+          <Quiz quizId="cluster" title="随堂测 · 聚类" subtitle="共 5 题 · 建议 7 分钟" questions={clusterQuiz} />
         </div>
       )}
     </div>

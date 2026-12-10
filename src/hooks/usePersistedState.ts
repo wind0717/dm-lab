@@ -120,6 +120,23 @@ export function clearPersisted(key: string, kind: StorageKind = 'local'): void {
 }
 
 /**
+ * 一次性写档（不双向绑定）。适合「状态已在别处管理、只需落盘」的场景，
+ * 比如随堂测：作答状态由组件自己管，但每次变化都要存档。
+ *
+ * @returns 是否写入成功（存储不可用 / 配额超限 / 不可序列化时返回 false）
+ */
+export function savePersisted<T>(key: string, value: T, kind: StorageKind = 'local'): boolean {
+  try {
+    const json = JSON.stringify(value)
+    if (json === undefined) return false // 值为 undefined（如函数）→ 不存档
+    return writeRaw(kind, key, json)
+  } catch {
+    // 序列化失败（如含循环引用、BigInt）→ 静默忽略，不影响交互
+    return false
+  }
+}
+
+/**
  * 与 useState 同签名，但状态会同步到浏览器存储，刷新后自动恢复。
  *
  * @param key存储标识。建议 `页面名:参数名`，如 'dtree:preset'

@@ -246,7 +246,7 @@ export default function ClassificationLab({ injectedCsv, onInjectedConsumed, rou
       {subTab === 'xgb' && <XgbWalk />}
       {subTab === 'quiz' && (
         <div className="mx-auto max-w-4xl px-6 py-6">
-          <Quiz title="随堂测 · 分类" subtitle="共 5 题 · 建议 7 分钟" questions={classifyQuiz} />
+          <Quiz quizId="classify" title="随堂测 · 分类" subtitle="共 5 题 · 建议 7 分钟" questions={classifyQuiz} />
         </div>
       )}
     </div>

@@ -891,6 +891,7 @@ export default function PreprocessingLab({ onSendToClassification }: Props) {
 
       {/* ================= 随堂测（平时作业） ================= */}
       <Quiz
+        quizId="prep"
         title="随堂测 · 数据预处理"
         subtitle="共 6 题 · 建议 8 分钟"
         questions={prepQuiz}

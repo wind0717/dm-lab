@@ -123,7 +123,7 @@ export default function TheoryLab({
         {tab === 'info' && <InfoTheory onNavigate={onNavigate} />}
         {tab === 'gini' && <GiniFamily onNavigate={onNavigate} />}
         {tab === 'model' && <ModelThinking onNavigate={onNavigate} />}
-        {tab === 'quiz' && <Quiz title="随堂测 · 理论基础" subtitle="共 6 题 · 建议 8 分钟" questions={theoryQuiz} />}
+        {tab === 'quiz' && <Quiz quizId="theory" title="随堂测 · 理论基础" subtitle="共 6 题 · 建议 8 分钟" questions={theoryQuiz} />}
       </div>
     </div>
   )
